@@ -162,7 +162,8 @@ class App:
                 return self.api("state")
             except OSError:
                 time.sleep(0.1)
-        raise AssertionError("The app didn't start: " + self.errors.read_text())
+        raise AssertionError("The app didn't start: "
+                             + (self.errors.read_text() if self.errors.exists() else "no message"))
 
     def command(self, *args):
         return subprocess.run([*RUN, "--no-window", *args], env=self.env,
@@ -729,6 +730,51 @@ class Update(unittest.TestCase):
         self.assertEqual(old.wait(20), 0)
         self.assertEqual(app.wait_until_up()[1]["version"], freshet.VERSION)
         self.assertEqual(app.quit(), 0)
+
+
+class MacAppCode(unittest.TestCase):
+    """The lines only the Mac app runs, tried on any computer."""
+
+    def setUp(self):
+        self.work = Path(tempfile.mkdtemp(prefix="freshet-test-"))
+        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+        for patch in (mock.patch.object(sys, "platform", "darwin"),
+                      mock.patch.object(sys, "frozen", True, create=True),
+                      mock.patch.object(sys, "executable", "/Applications/Freshet.app/Contents/MacOS/Freshet"),
+                      mock.patch.dict(os.environ, FRESHET_HOME=str(self.work / "home"))):
+            patch.start()
+            self.addCleanup(patch.stop)
+        again = importlib.util.spec_from_file_location("freshet_mac", APP)
+        self.mac = importlib.util.module_from_spec(again)
+        again.loader.exec_module(self.mac)
+        self.mac.HERE = ROOT                    # in the app, the extension sits beside the program
+        self.mac.LOGIN_ITEM = self.work / "agents" / "freshet.plist"
+
+    def test_extension_is_copied_and_login_can_be_switched(self):
+        manager = self.mac.Manager()
+        manager.closing.set()
+        manager.ticker.join(5)
+        self.assertEqual(self.mac.EXTENSION, self.work / "home" / "extension")
+        self.assertTrue((self.mac.EXTENSION / "manifest.json").exists())
+        for wanted in (True, False, False):
+            manager.change_settings({"login": wanted})
+            self.assertEqual(manager.state()["settings"]["login"], wanted)
+
+    def test_opened_app_starts_the_real_one(self):
+        with mock.patch.object(self.mac.subprocess, "Popen") as started, \
+                mock.patch.object(sys, "argv", ["Freshet"]):
+            self.mac.main()
+        self.assertEqual(started.call_args[0][0], [sys.executable, "--stay"])
+
+    def test_must_be_in_applications(self):
+        for place in ("/Volumes/Freshet/Freshet.app", "/private/var/folders/x/AppTranslocation/y/d/Freshet.app"):
+            with self.subTest(place), mock.patch.object(sys, "executable", place + "/Contents/MacOS/Freshet"), \
+                    mock.patch.object(self.mac.subprocess, "run") as message, \
+                    mock.patch.object(self.mac.subprocess, "Popen") as started:
+                with self.assertRaises(SystemExit):
+                    self.mac.step_aside()
+                self.assertIn("Applications", message.call_args[0][0][-1])
+                started.assert_not_called()
 
 
 @unittest.skipUnless(sys.platform == "darwin" and EXE, "needs the Mac app")

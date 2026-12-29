@@ -42,11 +42,11 @@ HERE = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)   # running as the app that packaging/build_*.py makes
 MAC_APP = FROZEN and sys.platform == "darwin"
 THIS_APP = [sys.executable] if FROZEN else [sys.executable, str(Path(__file__).resolve())]
+HOME = Path(os.environ.get("FRESHET_HOME") or Path.home() / ".freshet")
 # A browser can't load an extension from inside a Mac app, so there we keep a copy with the settings.
 EXTENSION = (HOME if MAC_APP else Path(sys.executable).parent if FROZEN else HERE.parent) / "extension"
 MAC_ID = "io.github.ther3xsec.freshet"
 LOGIN_ITEM = Path.home() / "Library" / "LaunchAgents" / (MAC_ID + ".plist")
-HOME = Path(os.environ.get("FRESHET_HOME") or Path.home() / ".freshet")
 CONFIG_FILE = HOME / "config.json"
 STATE_FILE = HOME / "downloads.json"
 OLD_HOME = Path.home() / ".downpour"    # Freshet was called Downpour before its first release
