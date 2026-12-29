@@ -205,7 +205,11 @@ class SmallWindow(BrowserCase):
                    "--remote-debugging-port=%d" % self.debug_port]
         if sys.platform.startswith("linux"):
             options.append("--no-sandbox")
-        command = " ".join('"%s"' % part for part in [self.play.chromium.executable_path] + options)
+        program = self.play.chromium.executable_path
+        edge = Path(os.environ.get("PROGRAMFILES(X86)", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        if os.name == "nt" and edge.exists():   # the test browser sometimes gets stuck starting there
+            program = str(edge)
+        command = " ".join('"%s"' % part for part in [program] + options)
         if os.name == "nt":
             script = self.work / "browser.bat"
             script.write_text("@%s %%*\n" % command)
