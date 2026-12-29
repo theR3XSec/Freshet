@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_freshet import App, DATA, ROOT, Site, free_port, start_site
 
 try:
-    from playwright.sync_api import expect, sync_playwright
+    from playwright.sync_api import Error, expect, sync_playwright
 except ImportError:
     raise unittest.SkipTest("Playwright isn't installed") if __name__ != "__main__" else SystemExit(__doc__)
 
@@ -252,7 +252,14 @@ class Extension(BrowserCase):
         self.worker = workers[0] if workers else self.browser.wait_for_event("serviceworker")
         self.id = self.worker.url.split("/")[2]
         self.options = self.browser.new_page()
-        self.options.goto("chrome-extension://%s/options.html" % self.id)
+        for last in (False, False, True):
+            try:
+                self.options.goto("chrome-extension://%s/options.html" % self.id)
+                break
+            except Error:               # a new extension opens this page itself, maybe just now
+                if last:
+                    raise
+                self.options.wait_for_timeout(500)
         expect(self.options.locator("#port")).to_have_value("9614")     # it has loaded its settings
 
     def connect(self, key="tok"):

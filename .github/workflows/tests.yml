@@ -2,11 +2,16 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]                # not again for the tag of a release
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:                        # a newer push makes the older run pointless
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
