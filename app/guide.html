@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Add Freshet to your browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c3e8f'/%3E%3Cg stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M10 7v9M16 7v18M22 7v13'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --sky:#e6eaf1; --sheet:#fff; --ink:#18203a; --soft:#56607d; --line:#cdd4e2;
+  --rain:#2c3e8f; --rain-ink:#fff; --track:#c6cee0; --live:#5f7be6; --moss:#2c7a55;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --sky:#161b2e; --sheet:#1f263d; --ink:#e7ebf7; --soft:#a0aac9; --line:#343d5b;
+  --rain:#90a5f5; --rain-ink:#131830; --track:#343d5b; --live:#5169c4; --moss:#6cc399;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);
+  font:16px/1.5 "Segoe UI Variable Text","Segoe UI",Ubuntu,Cantarell,system-ui,sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 22px 60px}
+h1{font-size:27px;line-height:1.2;margin:0 0 6px;letter-spacing:-.015em}
+h2{font-size:17px;margin:0 0 4px}
+p{margin:0 0 10px} .soft{color:var(--soft)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:5px;padding:6px 13px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--soft)}
+button.main{background:var(--rain);border-color:var(--rain);color:var(--rain-ink);font-weight:600}
+:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+[hidden]{display:none!important}
+ol{list-style:none;margin:26px 0;padding:0}
+li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 14px;padding:18px 0;border-top:1px solid var(--line)}
+li>b{width:30px;height:30px;border-radius:50%;background:var(--rain);color:var(--rain-ink);display:grid;place-items:center}
+.copy{display:flex;gap:8px} .copy input{flex:1;min-width:0;background:var(--sheet);border:1px solid var(--line);border-radius:5px;padding:6px 10px}
+/* Small drawings of what to look for on the extensions page. */
+.look{display:inline-flex;gap:10px;align-items:center;background:var(--sheet);border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-size:14px}
+.look i{width:32px;height:18px;border-radius:9px;background:var(--live);position:relative}
+.look i::after{content:"";position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.look span{border:1px solid var(--live);border-radius:14px;padding:2px 12px;color:var(--live)}
+#status{position:sticky;bottom:12px;box-shadow:0 0 0 12px var(--sky);background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin:0 0 22px}
+.done #status{border-color:var(--moss)} .done #status b{color:var(--moss)}
+.done ol,.done #intro,.done #other,.done details{display:none} .done #status{margin-top:20px}
+summary{cursor:pointer;color:var(--soft)} details p{margin-top:10px}
+#other button{margin:0 6px 6px 0}
+</style>
+<main>
+  <h1>Add Freshet to your browser</h1>
+  <p id="intro" class="soft">Three steps, about a minute. Leave this page open: it connects the extension for you.</p>
+  <div id="other" hidden><p></p></div>
+  <ol>
+    <li><b>1</b><div>
+      <h2>Open the extensions page</h2>
+      <p>Copy this address, paste it into the address bar of a <strong>new tab</strong> and press Enter.</p>
+      <div class="copy"><input id="address" readonly aria-label="Address"><button class="main" data-copy="address">Copy</button></div>
+    </div></li>
+    <li><b>2</b><div>
+      <h2>Turn on Developer mode</h2>
+      <p>The switch is <span id="where">at the top right</span> of that page. Leave it on afterwards, or the browser may turn the extension off.</p>
+      <div class="look" aria-hidden="true">Developer mode <i></i></div>
+    </div></li>
+    <li><b>3</b><div>
+      <h2>Load the extension</h2>
+      <p>Press <strong>Load unpacked</strong>. In the window that opens, <span id="paste">paste this folder into the box at the bottom and press Select Folder</span>.</p>
+      <p class="look" aria-hidden="true"><span>Load unpacked</span></p>
+      <div class="copy"><input id="folder" readonly aria-label="Extension folder"><button class="main" data-copy="folder">Copy</button><button id="show">Show folder</button></div>
+      <p class="soft" style="margin-top:10px">If an older Freshet or Downpour is already in the list, remove it first.</p>
+    </div></li>
+  </ol>
+  <div id="status" role="status"><b>Waiting for the extension</b> <span>This changes by itself when it's added.</span></div>
+  <details><summary>Freshet is in the list, but this page is still waiting</summary>
+    <p>Press the round arrow on Freshet's card on the extensions page. If that doesn't help, press
+       <strong>Details</strong> on the card, then <strong>Extension options</strong>, paste this key and press <strong>Save and test</strong>.</p>
+    <div class="copy"><input id="key" type="password" readonly aria-label="Extension key"><button data-copy="key">Copy</button></div>
+  </details>
+</main>
+<script>
+const $ = s => document.querySelector(s), token = location.hash.slice(1);
+const api = (path, body) => fetch("/api/" + path, {method: body ? "POST" : "GET",
+  headers: {"X-Token": token}, body: body && JSON.stringify(body)}).then(r => r.ok ? r.json() : Promise.reject(r.status));
+
+const brands = (navigator.userAgentData?.brands || []).map(b => b.brand).join();
+const here = /Edge/.test(brands) ? "Edge" : /Brave/.test(brands) ? "Brave" : /Google Chrome/.test(brands) ? "Chrome"
+  : /Chromium/.test(brands) ? "Chromium" : "";
+$("#address").value = {Edge: "edge", Brave: "brave"}[here] ? here.toLowerCase() + "://extensions" : "chrome://extensions";
+if (here === "Edge") $("#where").textContent = "at the bottom left";
+const system = navigator.userAgentData?.platform || navigator.platform;
+if (/mac/i.test(system)) $("#paste").textContent = "press ⌘⇧G, paste this folder, press Enter and then Select";
+else if (/linux/i.test(system)) $("#paste").textContent = "press Ctrl+L, paste this folder and press Open";
+$("#key").value = token;
+
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  const field = $("#" + b.dataset.copy);
+  await navigator.clipboard.writeText(field.value);
+  b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 2000);
+});
+$("#show").onclick = () => api("action", {name: "extension"});
+
+let listed = false;
+function show(guide) {
+  $("#folder").value = guide.folder;
+  if (!listed) {
+    listed = true;
+    const others = guide.browsers.filter(b => b !== here && b !== "your browser");
+    $("#other").hidden = !!here && !others.length;
+    $("#other p").textContent = here ? `You're adding it to ${here}. Use a different browser?`
+      : others.length ? "The extension doesn't work in this browser. Open this guide in one of these:"
+      : "The extension works in Chrome, Brave, Edge and Chromium. Install one of them, then open this guide there.";
+    $("ol").hidden = !here;
+    for (const name of others) {
+      const b = document.createElement("button");
+      b.textContent = "Open in " + name; b.onclick = () => api("action", {name: "guide", id: name});
+      $("#other").append(b);
+    }
+  }
+  if (guide.connected) {
+    document.body.classList.add("done");
+    $("#status b").textContent = "Connected.";
+    $("#status span").textContent = "Downloads from " + (here || "your browser") + " now go to Freshet. You can close this page.";
+  }
+  return guide.connected;
+}
+(async function wait() {
+  for (;;) {
+    try { if (show(await api("guide"))) return; }
+    catch (e) { $("#status span").textContent = e === 401 ? "This page is out of date. Open it again from Freshet's Settings."
+      : "Freshet isn't running. Start it and this page will carry on."; }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+})();
+</script>
+</html>

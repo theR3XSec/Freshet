@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Freshet",
+  "version": "1.2",
+  "description": "Sends browser downloads to the Freshet app on this computer.",
+  "permissions": ["downloads", "contextMenus", "cookies", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": {"service_worker": "background.js"},
+  "options_ui": {"page": "options.html", "open_in_tab": true},
+  "action": {"default_title": "Freshet"},
+  "icons": {"128": "icon128.png", "48": "icon48.png"},
+  "minimum_chrome_version": "116"
+}

@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Freshet options</title>
+<style>
+:root{color-scheme:light dark}
+body{font:15px/1.5 "Segoe UI",Ubuntu,system-ui,sans-serif;max-width:52ch;margin:40px auto;padding:0 18px}
+label{display:block;margin:16px 0;font-weight:600} small{font-weight:400;opacity:.75;display:block}
+input:not([type=checkbox]){font:inherit;width:100%;padding:7px 9px;box-sizing:border-box;margin-top:4px}
+button{font:inherit;padding:7px 14px}
+</style>
+<h1>Freshet options</h1>
+<p id="last" hidden></p>
+<form>
+  <label>Extension key<small>Filled in for you by Freshet's setup guide. To do it by hand: in the Freshet window, open Settings and press Copy next to Extension key.</small>
+    <input id="key" type="password" autocomplete="off" required></label>
+  <label><input id="catchAll" type="checkbox"> Catch downloads automatically
+    <small>When off, use right-click and “Download with Freshet”.</small></label>
+  <label>Leave files smaller than this many MB to the browser<input id="minMB" type="number" min="0" step="any"></label>
+  <label>Port<small>Only change this if you changed it in Freshet's config file.</small>
+    <input id="port" type="number" min="1" max="65535"></label>
+  <button>Save and test</button> <span id="result" role="status"></span>
+</form>
+<script src="options.js"></script></html>

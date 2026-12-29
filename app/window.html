@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Freshet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c3e8f'/%3E%3Cg stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M10 7v9M16 7v18M22 7v13'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --sky:#e6eaf1; --sheet:#fff; --ink:#18203a; --soft:#56607d; --line:#cdd4e2;
+  --rain:#2c3e8f; --rain-ink:#fff; --track:#c6cee0; --live:#5f7be6;
+  --moss:#2c7a55; --brick:#a8352a; --brick-bg:#f8e7e4;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --sky:#161b2e; --sheet:#1f263d; --ink:#e7ebf7; --soft:#a0aac9; --line:#343d5b;
+  --rain:#90a5f5; --rain-ink:#131830; --track:#343d5b; --live:#5169c4;
+  --moss:#6cc399; --brick:#f0998d; --brick-bg:#402a30;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--sky);color:var(--ink);
+  font:15px/1.45 "Segoe UI Variable Text","Segoe UI",Ubuntu,Cantarell,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--soft)}
+button.main{background:var(--rain);border-color:var(--rain);color:var(--rain-ink);font-weight:600}
+button.plain{border-color:transparent;color:var(--soft);padding:5px 8px}
+button.plain:hover{color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+input,textarea{width:100%;background:var(--sky);border:1px solid var(--line);border-radius:5px;padding:7px 9px}
+[hidden]{display:none!important}
+
+header{position:sticky;top:0;z-index:2;background:var(--sky);border-bottom:1px solid var(--line);
+  padding:14px 22px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+h1{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+#speed{color:var(--soft);margin-right:auto;padding-left:6px}
+main{max-width:1100px;margin:0 auto;padding:8px 22px 40px}
+
+.item{padding:15px 0 14px;border-bottom:1px solid var(--line);display:grid;
+  grid-template-columns:minmax(0,1fr) auto;gap:3px 18px;align-items:start}
+.name{font-weight:600;overflow-wrap:anywhere}
+.actions{display:flex;gap:2px;white-space:nowrap}
+.facts{color:var(--soft);font-size:14px;grid-column:1/-1}
+.facts b{color:var(--ink);font-weight:600}
+.done .facts b{color:var(--moss)}
+.error .facts b{color:var(--brick)}
+/* The piece map: every connection fills its own stretch of the file. */
+canvas{grid-column:1/-1;width:100%;height:16px;display:block;margin:7px 0 4px;border-radius:2px}
+.done canvas{display:none}
+
+#empty{padding:12vh 0;max-width:46ch}
+#empty h2{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.015em}
+#empty p{color:var(--soft);margin:0 0 18px}
+#notice,#left{background:var(--brick-bg);color:var(--brick);padding:9px 22px;display:flex;gap:14px;align-items:center}
+#left{background:var(--track);color:var(--ink)}
+#notice span,#left span{margin-right:auto;overflow-wrap:anywhere}
+
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink);
+  width:min(560px,calc(100vw - 32px));padding:22px}
+dialog::backdrop{background:#0b1026a0}
+dialog h2{margin:0 0 14px;font-size:18px}
+label{display:block;margin:0 0 13px;font-weight:600}
+label input,label textarea{font-weight:400;margin-top:4px;display:block}
+label small{font-weight:400;color:var(--soft)}
+label.check{display:flex;gap:9px;align-items:center}
+label.check input{width:auto;margin:0}
+textarea{min-height:92px;resize:vertical;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:end}
+details{margin-bottom:13px} summary{cursor:pointer;color:var(--soft);margin-bottom:10px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+.key{display:flex;gap:8px;margin-top:4px}
+.key input{font-weight:400;margin:0}
+.problem{color:var(--brick);margin:0 0 12px}
+/* The small window that only asks where a download should go. */
+body.asking>header,body.asking>main,body.asking>#left{display:none}
+body.asking #place{border:0;border-radius:0;margin:0;width:100vw;max-width:none;height:100vh;max-height:none}
+.what{margin:0 0 14px;color:var(--soft);overflow-wrap:anywhere}
+@media(max-width:640px){header,main{padding-left:14px;padding-right:14px}
+  .item{grid-template-columns:minmax(0,1fr)} .actions{order:5;margin-left:-8px} .pair{grid-template-columns:1fr}}
+</style>
+
+<header>
+  <h1>Freshet</h1><span id="speed"></span>
+  <button class="plain" data-all="resume_all">Resume all</button>
+  <button class="plain" data-all="pause_all">Pause all</button>
+  <button class="plain" data-all="clear_done">Clear finished</button>
+  <button id="openSettings">Settings</button>
+  <button id="openAdd" class="main">Add links</button>
+</header>
+<div id="notice" role="alert" hidden><span></span><button class="plain">Dismiss</button></div>
+<div id="left" role="status" hidden><span></span><button class="plain">Dismiss</button></div>
+<main>
+  <div id="empty" hidden>
+    <h2>Nothing to download yet</h2>
+    <p>Paste a link, or press Ctrl+V (⌘V on a Mac) anywhere in this window. With the browser extension
+       installed, downloads you start in the browser show up here by themselves.</p>
+    <button class="main" id="emptyAdd">Add links</button>
+    <button id="emptySetUp">Set up the browser extension</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<dialog id="add"><form method="dialog">
+  <h2>Add links</h2>
+  <label>Links <small>one per line</small>
+    <textarea name="urls" spellcheck="false" autofocus></textarea></label>
+  <label>Save in <small id="sorted"></small>
+    <span class="key"><input name="folder" spellcheck="false"><button type="button" data-pick>Browse…</button></span></label>
+  <details><summary>Name and checksum</summary>
+    <label>Save as <small>leave empty to use the name from the site</small><input name="name"></label>
+    <label>SHA-256 <small>checked when the download finishes</small><input name="sha256" spellcheck="false"></label>
+  </details>
+  <p class="problem" role="alert" hidden></p>
+  <div class="foot"><button type="button" data-close>Cancel</button><button class="main">Download</button></div>
+</form></dialog>
+
+<dialog id="place"><form method="dialog">
+  <h2>Where should this be saved?</h2>
+  <p class="what"></p>
+  <label>Save in
+    <span class="key"><input name="folder" spellcheck="false" required><button type="button" data-pick>Browse…</button></span></label>
+  <label>Save as<input name="name" spellcheck="false" required></label>
+  <label class="check"><input type="checkbox" name="stop_asking">Don't ask again, use my usual folder</label>
+  <p class="problem" role="alert" hidden></p>
+  <div class="foot"><button type="button" id="dontSave">Don't download</button><button class="main">Save here</button></div>
+</form></dialog>
+
+<dialog id="settings"><form method="dialog">
+  <h2>Settings</h2>
+  <label>Usual folder for downloads
+    <span class="key"><input name="folder" spellcheck="false"><button type="button" data-pick>Browse…</button></span></label>
+  <label class="check"><input type="checkbox" name="ask">Ask where to save each download</label>
+  <label class="check"><input type="checkbox" name="sort_by_type">Sort into folders by type (Video, Archives, Documents…)</label>
+  <div class="pair">
+    <label>Connections per file<input type="number" name="connections" min="1" max="32"></label>
+    <label>Files at the same time<input type="number" name="max_active" min="1" max="20"></label>
+  </div>
+  <label>Speed limit in KB/s <small>0 means no limit</small><input type="number" name="speed_limit_kb" min="0"></label>
+  <label>Extension key <small>only needed if the extension didn't connect by itself</small>
+    <span class="key"><input id="key" readonly type="password"><button type="button" id="copyKey">Copy</button><button type="button" id="setUp">Set up extension</button></span></label>
+  <p class="problem" role="alert" hidden></p>
+  <div class="foot"><button type="button" class="plain" id="quit" style="margin-right:auto">Quit Freshet</button>
+    <button type="button" data-close>Cancel</button><button class="main">Save settings</button></div>
+</form></dialog>
+
+<dialog id="confirm"><form method="dialog">
+  <h2></h2><p></p>
+  <div class="foot"><button value="no">Cancel</button><button class="main" value="yes"></button></div>
+</form></dialog>
+
+<script>
+const $ = s => document.querySelector(s), token = location.hash.slice(1);
+let state = null, stopped = false;
+
+async function api(path, body) {
+  const r = await fetch("/api/" + path, {method: body ? "POST" : "GET",
+    headers: {"X-Token": token}, body: body && JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(r.status === 401
+    ? "This window has an old key. Close it and start Freshet again." : data.error);
+  return data;
+}
+const size = n => {
+  if (n == null) return "unknown size";
+  const u = ["bytes", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (n >= 1000 && i < 4) { n /= 1024; i++; }
+  return (i && n < 100 ? n.toFixed(1) : Math.round(n)) + " " + u[i];
+};
+const time = s => s < 60 ? Math.ceil(s) + " s left"
+  : s < 3600 ? Math.round(s / 60) + " min left"
+  : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min left";
+function notice(text) { $("#notice").hidden = !text; $("#notice span").textContent = text || ""; }
+const run = p => p.then(refresh, e => notice(e.message));
+
+function facts(d) {
+  const pct = d.size ? Math.floor(d.done / d.size * 100) + "%" : "";
+  const amount = d.size ? size(d.done) + " of " + size(d.size) : size(d.done);
+  switch (d.status) {
+    case "done": return ["Finished", size(d.size) + " in " + d.folder];
+    case "asking": return ["Where should this be saved?", d.size == null ? "" : size(d.size)];
+    case "queued": return ["Waiting", d.done ? amount : ""];
+    case "checking": return ["Checking the checksum", ""];
+    case "paused": return ["Paused", pct + (pct ? ", " : "") + amount +
+      (d.ranges === false && d.done ? ". This site can't resume, so it will start over" : "")];
+    case "error": return [d.error, ""];
+    default: return [d.speed < 1 ? "Connecting" : size(d.speed) + "/s", [pct, amount, d.eta != null && time(d.eta),
+      d.connections > 1 && d.connections + " connections"].filter(Boolean).join(", ")];
+  }
+}
+function draw(canvas, d) {
+  const w = canvas.width = Math.max(1, canvas.clientWidth * devicePixelRatio);
+  const h = canvas.height = 16 * devicePixelRatio, g = canvas.getContext("2d");
+  const css = getComputedStyle(document.documentElement), c = n => css.getPropertyValue(n);
+  g.fillStyle = c("--track"); g.fillRect(0, 0, w, h);
+  if (!d.size) return;
+  const x = b => b / d.size * w, moving = d.status === "downloading";
+  for (const [a, pos, end] of d.segments) {
+    g.fillStyle = c("--rain"); g.fillRect(x(a), 0, x(pos) - x(a), h);
+    if (moving && pos <= end && pos > a) {      // where a connection is working right now
+      g.fillStyle = c("--live"); g.fillRect(x(pos) - 3 * devicePixelRatio, 0, 3 * devicePixelRatio, h);
+    }
+  }
+}
+function row(d) {
+  const el = document.createElement("article");
+  el.innerHTML = `<div class="name"></div><div class="actions"></div><canvas aria-hidden="true"></canvas><div class="facts"><b></b> <span></span></div>`;
+  el.dataset.id = d.id;
+  return el;
+}
+const ACTIONS = {
+  asking: [["place", "Choose folder"], ["remove", "Remove"]],
+  done: [["folder", "Show in folder"], ["remove", "Remove"], ["delete", "Delete file"]],
+  paused: [["resume", "Resume"], ["remove", "Remove"]],
+  error: [["resume", "Try again"], ["remove", "Remove"]],
+};
+function render() {
+  const items = [...state.items].reverse(), list = $("#list");
+  $("#empty").hidden = items.length > 0;
+  const seen = new Set();
+  items.forEach((d, i) => {
+    seen.add(d.id);
+    let el = list.querySelector(`[data-id="${d.id}"]`) || row(d);
+    if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
+    el.className = "item " + d.status;
+    el.querySelector(".name").textContent = d.name;
+    el.querySelector(".name").title = d.url;
+    const [strong, rest] = facts(d);
+    el.querySelector(".facts b").textContent = strong;
+    el.querySelector(".facts span").textContent = rest;
+    if (el.dataset.status !== d.status) {       // keep focus while nothing changes
+      el.dataset.status = d.status;
+      const box = el.querySelector(".actions"); box.textContent = "";
+      for (const [name, label] of ACTIONS[d.status] || [["pause", "Pause"], ["remove", "Remove"]]) {
+        const b = document.createElement("button");
+        b.className = "plain"; b.dataset.do = name; b.textContent = label;
+        b.setAttribute("aria-label", label + " " + d.name); box.append(b);
+      }
+    }
+    if (d.status !== "done") draw(el.querySelector("canvas"), d);
+  });
+  [...list.children].forEach(el => seen.has(el.dataset.id) || el.remove());
+  const busy = items.filter(d => d.status === "downloading").length;
+  $("#speed").textContent = busy ? size(state.speed) + "/s" : "";
+  const r = state.refused, show = r && r.at !== dismissed;
+  $("#left").hidden = !show;
+  if (show) $("#left span").textContent = "The browser kept " + (r.name || "a download") + " from " + r.site + ". " + r.why + ".";
+  askNext();
+  document.title = document.body.classList.contains("asking") ? "Freshet needs a folder" : busy ? size(state.speed) + "/s, Freshet" : "Freshet";
+}
+async function refresh() {
+  try { state = await api(document.hidden ? "state" : "state?visible"); render(); if (lost) { lost = false; notice(""); } }
+  catch (e) { if (!stopped) { lost = true; notice(e instanceof TypeError ? "Freshet isn't running. Start it again and this window will reconnect." : e.message); } }
+}
+let lost = false, dismissed = 0;
+(async function loop() { while (!stopped) { await refresh(); await new Promise(r => setTimeout(r, 500)); } })();
+addEventListener("resize", () => state && render());
+
+function ask(title, text, yes) {
+  const d = $("#confirm");
+  d.querySelector("h2").textContent = title; d.querySelector("p").textContent = text;
+  d.querySelector(".main").textContent = yes; d.returnValue = "no"; d.showModal();
+  return new Promise(r => d.addEventListener("close", () => r(d.returnValue === "yes"), {once: true}));
+}
+$("#list").onclick = async e => {
+  const name = e.target.dataset.do; if (!name) return;
+  const id = e.target.closest("article").dataset.id, d = state.items.find(x => x.id === id);
+  if (name === "place") return openPlace(d);
+  if (name === "delete" && !await ask("Delete this file?", d.name + " will be deleted from your disk.", "Delete file")) return;
+  if (name === "remove" && d.status !== "done" && d.done > 0
+      && !await ask("Remove this download?", "The " + size(d.done) + " already downloaded will be thrown away.", "Remove")) return;
+  run(api("action", {name, id}));
+};
+document.querySelectorAll("[data-all]").forEach(b => b.onclick = () => run(api("action", {name: b.dataset.all})));
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("#notice button").onclick = () => notice("");
+$("#left button").onclick = () => { dismissed = state.refused.at; $("#left").hidden = true; };
+
+function send(dialog, collect, path) {
+  const form = dialog.querySelector("form"), problem = dialog.querySelector(".problem");
+  form.onsubmit = async e => {
+    e.preventDefault(); problem.hidden = true;
+    try { await api(path, collect(form.elements)); dialog.close(); refresh(); }
+    catch (err) { problem.textContent = err.message; problem.hidden = false; }
+  };
+}
+
+// Downloads that need a place are asked about one at a time. Closing the question leaves the
+// download in the list, where "Choose folder" asks again.
+const later = new Set();
+let placing = null;
+function openPlace(d) {
+  const f = $("#place form").elements;
+  placing = d.id; $("#place form").reset(); $("#place .problem").hidden = true;
+  f.folder.value = d.folder; f.name.value = d.name;
+  $("#place .what").textContent = [d.name, d.size == null ? "" : size(d.size), "from " + new URL(d.url).host]
+    .filter(Boolean).join(", ");
+  $("#place").showModal(); f.folder.focus();
+}
+function askNext() {
+  const waiting = state.items.filter(d => d.status === "asking");
+  if ($("#place").open) {               // answered or removed in another window
+    if (!waiting.some(d => d.id === placing)) $("#place").close();
+    return;
+  }
+  const next = waiting.find(d => !later.has(d.id));
+  if (next && !document.hidden && !document.querySelector("dialog[open]")) return openPlace(next);
+  if (!next && document.body.classList.contains("asking")) {
+    window.close();                     // if the browser won't let us, become the normal window
+    document.body.classList.remove("asking");
+  }
+}
+if (location.search === "?ask") {
+  document.body.classList.add("asking"); document.title = "Freshet needs a folder";
+}
+$("#place").addEventListener("cancel", () => later.add(placing));
+$("#dontSave").onclick = async () => {
+  try { await api("action", {name: "remove", id: placing}); $("#place").close(); refresh(); }
+  catch (e) { $("#place .problem").textContent = e.message; $("#place .problem").hidden = false; }
+};
+send($("#place"), f => ({id: placing, folder: f.folder.value, name: f.name.value,
+  stop_asking: f.stop_asking.checked}), "place");
+
+document.querySelectorAll("[data-pick]").forEach(b => b.onclick = async () => {
+  const form = b.closest("form"), problem = form.querySelector(".problem"), f = form.elements;
+  b.disabled = true; problem.hidden = true;
+  try { f.folder.value = (await api("pick", {folder: f.folder.value})).folder || f.folder.value; }
+  catch (e) { problem.textContent = e.message; problem.hidden = false; }
+  b.disabled = false;
+});
+
+function openAdd(text = "") {
+  if (!state || $("#add").open) return;
+  $("#add form").reset();
+  $("#add form").elements.folder.value = state.settings.folder;
+  $("#sorted").textContent = state.settings.sort_by_type ? "sorted by type unless you change it" : ""; $("#add .problem").hidden = true;
+  $("#add textarea").value = text; $("#add").showModal();
+}
+$("#openAdd").onclick = $("#emptyAdd").onclick = () => openAdd();
+send($("#add"), f => ({urls: f.urls.value.split(/\s*\n\s*/), name: f.name.value.trim(),
+  // Unchanged means the usual place, which may be a subfolder for the type.
+  folder: f.folder.value.trim() === state.settings.folder ? "" : f.folder.value.trim(),
+  sha256: f.sha256.value.trim()}), "add");
+addEventListener("paste", e => {
+  if (document.querySelector("dialog[open]")) return;
+  const links = e.clipboardData.getData("text").split(/\s+/).filter(t => /^https?:\/\//i.test(t));
+  if (links.length) { e.preventDefault(); openAdd(links.join("\n")); }
+});
+
+$("#openSettings").onclick = () => {
+  if (!state) return;
+  const f = $("#settings form").elements, s = state.settings;
+  for (const k of ["folder", "connections", "max_active", "speed_limit_kb"]) f[k].value = s[k];
+  f.sort_by_type.checked = s.sort_by_type; f.ask.checked = s.ask; $("#key").value = token;
+  $("#settings .problem").hidden = true; $("#settings").showModal();
+};
+send($("#settings"), f => ({folder: f.folder.value.trim(), sort_by_type: f.sort_by_type.checked, ask: f.ask.checked,
+  connections: +f.connections.value, max_active: +f.max_active.value,
+  speed_limit_kb: +f.speed_limit_kb.value}), "settings");
+$("#copyKey").onclick = async e => { await navigator.clipboard.writeText(token); e.target.textContent = "Copied"; };
+$("#setUp").onclick = $("#emptySetUp").onclick = () => run(api("action", {name: "guide"}));
+$("#quit").onclick = async () => {
+  await api("quit", {}); stopped = true; $("#settings").close();
+  notice("Freshet has stopped. Unfinished downloads continue next time you start it.");
+};
+</script>
+</html>
