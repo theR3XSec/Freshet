@@ -13,6 +13,7 @@ Chrome-like browser to use that one, also with an empty profile.
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -284,7 +285,9 @@ class Extension(BrowserCase):
     def test_guide_connects_by_itself(self):
         guide = self.browser.new_page()
         guide.goto("http://127.0.0.1:%d/guide#tok" % self.app.port)
-        expect(guide.locator("#folder")).to_have_value(str(ROOT / "extension"))
+        folder = guide.locator("#folder")
+        expect(folder).to_have_value(re.compile("extension$"))
+        self.assertTrue((Path(folder.input_value()) / "manifest.json").exists())
         expect(guide.locator("#status")).to_contain_text("Waiting")
         self.shot(guide, "guide")
         # The browser runs this when the extension is added, which a hidden browser can't be told to do.

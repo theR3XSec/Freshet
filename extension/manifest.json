@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Freshet",
-  "version": "1.2",
+  "version": "1.3",
   "description": "Sends browser downloads to the Freshet app on this computer.",
   "permissions": ["downloads", "contextMenus", "cookies", "storage"],
   "host_permissions": ["<all_urls>"],

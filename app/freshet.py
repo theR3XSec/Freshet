@@ -16,6 +16,7 @@ import hashlib
 import http.client
 import json
 import os
+import plistlib
 import re
 import secrets
 import shutil
@@ -36,11 +37,15 @@ from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.2"
+VERSION = "1.3"
 HERE = Path(__file__).resolve().parent
-FROZEN = getattr(sys, "frozen", False)   # running as Freshet.exe, made by packaging/build_windows.py
+FROZEN = getattr(sys, "frozen", False)   # running as the app that packaging/build_*.py makes
+MAC_APP = FROZEN and sys.platform == "darwin"
 THIS_APP = [sys.executable] if FROZEN else [sys.executable, str(Path(__file__).resolve())]
-EXTENSION = (Path(sys.executable).parent if FROZEN else HERE.parent) / "extension"
+# A browser can't load an extension from inside a Mac app, so there we keep a copy with the settings.
+EXTENSION = (HOME if MAC_APP else Path(sys.executable).parent if FROZEN else HERE.parent) / "extension"
+MAC_ID = "io.github.ther3xsec.freshet"
+LOGIN_ITEM = Path.home() / "Library" / "LaunchAgents" / (MAC_ID + ".plist")
 HOME = Path(os.environ.get("FRESHET_HOME") or Path.home() / ".freshet")
 CONFIG_FILE = HOME / "config.json"
 STATE_FILE = HOME / "downloads.json"
@@ -624,6 +629,11 @@ class Manager:
         if not self.config.get("token"):
             self.config["token"] = secrets.token_urlsafe(24)
         write_json(CONFIG_FILE, self.config)
+        if MAC_APP:
+            try:
+                shutil.copytree(HERE / "extension", EXTENSION, dirs_exist_ok=True)
+            except OSError as e:
+                print("Could not copy the extension:", e, file=sys.stderr)
         self.lock = threading.RLock()
         self.items = [Download.from_dict(d) for d in read_json(STATE_FILE, [])]
         self.limiter = Limiter()
@@ -971,6 +981,8 @@ class Manager:
                 checked[key] = bool(new[key])
         if new.get("folder"):
             checked["folder"] = usable_folder(new["folder"])
+        if MAC_APP and "login" in new:
+            open_at_login(bool(new["login"]))
         with self.lock:
             self.config.update(checked)
             write_json(CONFIG_FILE, self.config)
@@ -987,6 +999,8 @@ class Manager:
                 if i["status"] == "asking":
                     i["folder"] = self.usual_folder(i["name"])      # a suggestion, not decided yet
         shown = {k: self.config[k] for k in DEFAULTS if k != "port"}
+        if MAC_APP:
+            shown["login"] = LOGIN_ITEM.exists()
         return {"version": VERSION, "pid": os.getpid(), "items": items, "settings": shown,
                 "speed": sum(i["speed"] for i in items), "refused": self.refused}
 
@@ -1264,7 +1278,33 @@ def call_running(config, path, body=None):
         return json.loads(r.read())
 
 
+def open_at_login(wanted):
+    """Mac: start with the computer, without a window. The Windows installer has its own option."""
+    if not wanted:
+        LOGIN_ITEM.unlink(missing_ok=True)
+        return
+    LOGIN_ITEM.parent.mkdir(parents=True, exist_ok=True)
+    LOGIN_ITEM.write_bytes(plistlib.dumps({
+        "Label": MAC_ID, "ProgramArguments": [sys.executable, "--no-window"], "RunAtLoad": True,
+        "AssociatedBundleIdentifiers": [MAC_ID]}))
+
+
+def step_aside():
+    """Mac: opening an app that is already running does nothing, so nobody could get the window back.
+    The app that was opened only starts the real one and ends; opening it again then works."""
+    if sys.executable.startswith("/Volumes/") or "/AppTranslocation/" in sys.executable:
+        give_up("Drag Freshet to your Applications folder first, then open it from there.")
+    subprocess.Popen([sys.executable, "--stay"], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})
+
+
 def give_up(text):
+    if MAC_APP:
+        subprocess.run(["osascript", "-e", "on run argv", "-e", "activate", "-e",
+                        'display dialog (item 1 of argv) with title "Freshet" buttons {"OK"} '
+                        "default button 1", "-e", "end run", text],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if os.name == "nt" and sys.stderr is None:          # started without a console
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, text, "Freshet", 0x30)
@@ -1327,8 +1367,11 @@ def adopt_old_settings():
 def hand_over(config, urls, window, guide):
     """If Freshet is already running, let that copy do the work."""
     try:
-        call_running(config, "/api/state")
+        running = call_running(config, "/api/state")
     except (OSError, ValueError):
+        return False
+    if running.get("version") != VERSION:
+        quit_running()                  # Freshet was updated: the new version takes over
         return False
     if urls:
         try:
@@ -1359,6 +1402,9 @@ def main():
     if FROZEN and os.name == "nt":      # don't make the browser we open look for its parts here
         import ctypes
         ctypes.windll.kernel32.SetDllDirectoryW(None)
+    if MAC_APP and not args:
+        step_aside()
+        return
     guide = "--setup-extension" in args
     window = "--no-window" not in args and not guide
     urls = [a for a in args if not a.startswith("--")]

@@ -6,7 +6,8 @@ Runs the real app against an awkward web server on this computer.
   python tests/test_freshet.py Resume     one group
 
 Uses temporary settings and folders, never your own. FRESHET_ONLINE=1 adds one small download
-from a real HTTPS site. TEST_APP=path/to/Freshet.exe tests the packaged program.
+from a real HTTPS site. TEST_APP tests a packaged
+program instead: the path of Freshet.exe, or of Freshet.app/Contents/MacOS/Freshet.
 """
 
 import hashlib
@@ -14,6 +15,7 @@ import http.client
 import importlib.util
 import json
 import os
+import plistlib
 import random
 import re
 import shutil
@@ -33,7 +35,7 @@ from unittest import mock
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app" / "freshet.py"
-EXE = os.environ.get("TEST_APP")        # test this Freshet.exe instead of the Python file
+EXE = os.environ.get("TEST_APP")        # test this packaged program instead of the Python file
 RUN = [EXE] if EXE else [sys.executable, str(APP)]
 spec = importlib.util.spec_from_file_location("freshet", APP)
 freshet = importlib.util.module_from_spec(spec)
@@ -708,38 +710,80 @@ class ComingFromDownpour(unittest.TestCase):
         self.assertEqual(old.quit(), 0)
 
 
-@unittest.skipIf(os.name == "nt", "for macOS; Linux can run it too")
-class MacLauncher(unittest.TestCase):
+class Update(unittest.TestCase):
+    def test_new_version_takes_over(self):
+        work = Path(tempfile.mkdtemp(prefix="freshet-test-"))
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        shutil.copytree(str(APP.parent), str(work / "old"))
+        source = work / "old" / "freshet.py"
+        source.write_text(re.sub(r'(?m)^VERSION = .*', 'VERSION = "0.9"', source.read_text(encoding="utf-8")),
+                          encoding="utf-8")
+        app = App(work / "app")
+        old = subprocess.Popen([sys.executable, str(source), "--no-window"], env=app.env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: old.poll() is None and old.kill())
+        threading.Thread(target=old.wait, daemon=True).start()          # so it really disappears
+        self.assertEqual(app.wait_until_up()[1]["version"], "0.9")
+        app.proc = subprocess.Popen([*RUN, "--no-window"], env=app.env, stdout=subprocess.DEVNULL)
+        self.addCleanup(lambda: app.proc.poll() is None and app.proc.kill())
+        self.assertEqual(old.wait(20), 0)
+        self.assertEqual(app.wait_until_up()[1]["version"], freshet.VERSION)
+        self.assertEqual(app.quit(), 0)
+
+
+@unittest.skipUnless(sys.platform == "darwin" and EXE, "needs the Mac app")
+class MacApp(unittest.TestCase):
+    """Opens the app the way Finder does. A stand-in browser writes down what it is asked to show."""
+
     def setUp(self):
         self.work = Path(tempfile.mkdtemp(prefix="freshet-test-"))
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+        self.shown = self.work / "shown"
+        browser = self.work / "browser"
+        browser.write_text('#!/bin/sh\necho "$@" >> "%s"\n' % self.shown)
+        browser.chmod(0o755)
         self.app = App(self.work / "app")
+        self.env = {"FRESHET_HOME": str(self.app.home), "FRESHET_BROWSER": str(browser),
+                    "HOME": str(self.work)}
+        self.bundle = Path(EXE).parents[2]
 
-    def launch(self):
-        return subprocess.run(["bash", str(ROOT / "Start Freshet.command"), "--no-window"],
-                              env=self.app.env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, universal_newlines=True, timeout=30)
+    def open(self):
+        subprocess.check_call(["open", str(self.bundle)]
+                              + [x for k, v in self.env.items() for x in ("--env", "%s=%s" % (k, v))])
 
-    def test_starts_and_keeps_running(self):
-        done = self.launch()
-        self.assertEqual(done.returncode, 0, done.stdout)
+    def wait_for_windows(self, count):
+        end = time.monotonic() + 30
+        while not self.shown.exists() or len(self.shown.read_text().splitlines()) < count:
+            self.assertLess(time.monotonic(), end, "the window didn't open")
+            time.sleep(0.2)
+
+    def test_open_and_open_again(self):
+        self.open()
         self.app.wait_until_up()
-        self.assertEqual(self.app.api("quit", {})[0], 200)
-        for _ in range(100):                    # it isn't our child process, so watch its port
-            try:
-                self.app.api("state")
-            except OSError:
-                return
-            time.sleep(0.1)
-        self.fail("it didn't quit")
+        self.addCleanup(self.app.api, "quit", {})
+        self.wait_for_windows(1)
+        pid = self.app.api("state")[1]["pid"]
+        time.sleep(3)                           # the app Finder opened is long gone; Freshet stays
+        self.open()
+        self.wait_for_windows(2)
+        self.assertEqual(self.app.api("state")[1]["pid"], pid)
+        folder = Path(self.app.api("guide")[1]["folder"])
+        self.assertNotIn(".app", str(folder))   # a browser can't load it from inside an app
+        self.assertTrue((folder / "manifest.json").exists())
 
-    def test_says_why_it_cannot_start(self):
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", self.app.port))
-            s.listen()
-            done = self.launch()
-        self.assertEqual(done.returncode, 1)
-        self.assertIn("in use by another program", done.stdout)
+    def test_open_at_login(self):
+        self.app.env.update(self.env)
+        self.app.start()
+        self.addCleanup(lambda: self.app.proc.poll() is None and self.app.proc.kill())
+        item = self.work / "Library" / "LaunchAgents" / (freshet.MAC_ID + ".plist")
+        self.assertFalse(self.app.api("state")[1]["settings"]["login"])
+        self.assertEqual(self.app.api("settings", {"login": True})[0], 200)
+        self.assertTrue(self.app.api("state")[1]["settings"]["login"])
+        subprocess.check_call(["plutil", "-lint", str(item)])
+        self.assertEqual(plistlib.loads(item.read_bytes())["ProgramArguments"], [EXE, "--no-window"])
+        self.app.api("settings", {"login": False})
+        self.assertFalse(item.exists())
+        self.assertEqual(self.app.quit(), 0)
 
 
 @unittest.skipUnless(ONLINE, "set FRESHET_ONLINE=1 to use the internet")

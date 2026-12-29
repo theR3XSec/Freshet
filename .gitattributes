@@ -1,2 +1,4 @@
-*.command text eol=lf
-*.bat text eol=crlf
+*.sh text eol=lf
+*.icns binary
+*.ico binary
+*.png binary

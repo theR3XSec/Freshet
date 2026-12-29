@@ -131,6 +131,7 @@ body.asking #place{border:0;border-radius:0;margin:0;width:100vw;max-width:none;
   <label>Usual folder for downloads
     <span class="key"><input name="folder" spellcheck="false"><button type="button" data-pick>Browse…</button></span></label>
   <label class="check"><input type="checkbox" name="ask">Ask where to save each download</label>
+  <label class="check" id="login" hidden><input type="checkbox" name="login">Open at login, so browser downloads always reach Freshet</label>
   <label class="check"><input type="checkbox" name="sort_by_type">Sort into folders by type (Video, Archives, Documents…)</label>
   <div class="pair">
     <label>Connections per file<input type="number" name="connections" min="1" max="32"></label>
@@ -351,10 +352,11 @@ $("#openSettings").onclick = () => {
   if (!state) return;
   const f = $("#settings form").elements, s = state.settings;
   for (const k of ["folder", "connections", "max_active", "speed_limit_kb"]) f[k].value = s[k];
-  f.sort_by_type.checked = s.sort_by_type; f.ask.checked = s.ask; $("#key").value = token;
+  f.sort_by_type.checked = s.sort_by_type; f.ask.checked = s.ask;
+  $("#login").hidden = s.login == null; f.login.checked = !!s.login; $("#key").value = token;
   $("#settings .problem").hidden = true; $("#settings").showModal();
 };
-send($("#settings"), f => ({folder: f.folder.value.trim(), sort_by_type: f.sort_by_type.checked, ask: f.ask.checked,
+send($("#settings"), f => ({folder: f.folder.value.trim(), sort_by_type: f.sort_by_type.checked, ask: f.ask.checked, login: f.login.checked,
   connections: +f.connections.value, max_active: +f.max_active.value,
   speed_limit_kb: +f.speed_limit_kb.value}), "settings");
 $("#copyKey").onclick = async e => { await navigator.clipboard.writeText(token); e.target.textContent = "Copied"; };

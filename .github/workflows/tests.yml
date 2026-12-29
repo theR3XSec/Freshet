@@ -83,3 +83,63 @@ jobs:
         with:
           name: Freshet-Setup
           path: dist/Freshet-Setup-*.exe
+
+  mac-app:
+    name: Mac app
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env:
+      PYTHON_VERSION: "3.14.11"
+      PYTHON: /Library/Frameworks/Python.framework/Versions/3.14/bin/python3
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Python from python.org, which works on both kinds of Mac
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/python.pkg" "https://www.python.org/ftp/python/$PYTHON_VERSION/python-$PYTHON_VERSION-macos11.pkg"
+          pkgutil --check-signature "$RUNNER_TEMP/python.pkg" | grep "Python Software Foundation"
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+      - run: $PYTHON -m pip install pyinstaller
+      - run: $PYTHON packaging/build_mac.py
+      - name: Check that every part runs on both kinds of Mac
+        run: |
+          find build/Freshet.app -type f | while read -r file; do
+            if file -b "$file" | grep -q Mach-O && ! lipo "$file" -verify_arch arm64 x86_64; then echo "$file"; exit 1; fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Freshet-dmg
+          path: dist/Freshet-*.dmg
+
+  mac-app-test:
+    name: Mac app on ${{ matrix.os }}
+    needs: mac-app
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]      # Apple silicon and Intel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@v8
+        with:
+          name: Freshet-dmg
+      - name: Install it
+        run: |
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/disk" Freshet-*.dmg
+          ls -l "$RUNNER_TEMP/disk"
+          ditto "$RUNNER_TEMP/disk/Freshet.app" /Applications/Freshet.app
+          hdiutil detach "$RUNNER_TEMP/disk"
+          codesign --verify --deep --strict /Applications/Freshet.app
+      - run: python tests/test_freshet.py -v
+        env:
+          TEST_APP: /Applications/Freshet.app/Contents/MacOS/Freshet
+          FRESHET_ONLINE: "1"
+      - run: python -m pip install playwright
+      - run: python -m playwright install --no-shell chromium
+      - run: python tests/test_browser.py -v
+        env:
+          TEST_APP: /Applications/Freshet.app/Contents/MacOS/Freshet

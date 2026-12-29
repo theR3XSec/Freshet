@@ -28,9 +28,16 @@ Windows may say it doesn't know the publisher, because the installer isn't signe
 
 ### macOS
 
-Install Python 3.9 or newer from [python.org](https://www.python.org/downloads/macos/), download
-this project (**Code > Download ZIP**), and double-click `Start Freshet.command`. If macOS won't open
-it, run `python3 app/freshet.py` in Terminal from the project folder.
+For macOS 11 or newer, on Apple silicon and Intel Macs.
+
+1. Download the **Freshet .dmg** file from the [latest release](../../releases/latest), open it, and
+   drag Freshet to **Applications**.
+2. Open Freshet from Applications. The first time, macOS says it can't check the app, because it
+   isn't registered with Apple. Close that message, open **System Settings > Privacy & Security**,
+   scroll down and choose **Open Anyway**.
+3. Press **Set up the browser extension** in Freshet's window and follow the guide.
+
+Freshet has no Dock icon. To get its window back, open it from Applications again.
 
 ### Linux
 
@@ -56,9 +63,9 @@ to your usual folder.
 
 - Closing the window leaves downloads running. To stop, use **Settings > Quit Freshet**.
   Unfinished downloads carry on next time.
-- To start it with the computer: on Windows, leave that option ticked in the installer. On macOS, add
-  `Start Freshet.command` under System Settings > General > Login Items. On Linux, add
-  `python3 /path/to/app/freshet.py --no-window` to your startup applications.
+- To start it with the computer: on Windows, leave that option ticked in the installer. On macOS, turn
+  on **Open at login** in Settings. On Linux, add `python3 /path/to/app/freshet.py --no-window` to
+  your startup applications.
 - If a site complains or slows down, lower **Connections per file**.
 - Settings and the download list are in `.freshet` in your home folder. Uninstalling leaves them there.
 - The extension passes a site's cookies along so that signed-in downloads work. They are kept in
@@ -72,7 +79,7 @@ to your usual folder.
 |---|---|
 | `app` | The program: one Python file with no dependencies, and its two pages |
 | `extension` | The browser extension |
-| `packaging` | The Windows installer |
+| `packaging` | The Windows installer and the Mac app |
 | `tests` | The tests, which GitHub Actions runs on Windows, macOS and Linux |
 
 **Tests:** `python tests/test_freshet.py` runs the app against an awkward test server, with temporary
@@ -81,6 +88,9 @@ settings. `python tests/test_browser.py` uses the window and extension in a hidd
 
 **Windows installer:** install [Inno Setup](https://jrsoftware.org/isinfo.php), then run
 `pip install pyinstaller` and `python packaging/build_windows.py`. The result is in `dist`.
+
+**Mac app:** on a Mac, with Python from [python.org](https://www.python.org/downloads/macos/), run
+`python3 -m pip install pyinstaller` and `python3 packaging/build_mac.py`.
 
 ## License
 
