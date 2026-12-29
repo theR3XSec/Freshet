@@ -11,6 +11,7 @@ Set SHOTS to a folder to keep screenshots, and TEST_BROWSER to the full path of 
 Chrome-like browser to use that one, also with an empty profile.
 """
 
+import json
 import os
 import shutil
 import sys
@@ -215,14 +216,18 @@ class SmallWindow(BrowserCase):
 
     def test_opens_asks_and_closes(self):
         self.assertEqual(self.app.api("capture", {"url": self.site.url + "/popup.zip"})[0], 200)
-        end = time.monotonic() + 30
-        while True:
+        # Connecting while the browser is still starting can hang, so first wait for it to say
+        # that our page is there.
+        address, end, titles = "http://127.0.0.1:%d" % self.debug_port, time.monotonic() + 40, []
+        while "Freshet needs a folder" not in titles:
+            self.assertLess(time.monotonic(), end, "no window asked: %s" % titles)
+            time.sleep(0.3)
             try:
-                popup = self.play.chromium.connect_over_cdp("http://127.0.0.1:%d" % self.debug_port)
-                break
-            except Exception:
-                self.assertLess(time.monotonic(), end, "no window was opened")
-                time.sleep(0.3)
+                with App.local.open(address + "/json", timeout=5) as r:
+                    titles = [t["title"] for t in json.load(r) if t["type"] == "page"]
+            except OSError:
+                pass
+        popup = self.play.chromium.connect_over_cdp(address)
         # A hidden browser stays on after its last window closes, so tell it to go.
         self.addCleanup(lambda: popup.new_browser_cdp_session().send("Browser.close"))
         page = next(p for c in popup.contexts for p in c.pages if "?ask" in p.url)

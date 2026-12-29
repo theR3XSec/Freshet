@@ -20,6 +20,7 @@ import re
 import secrets
 import shutil
 import socket
+import socketserver
 import ssl
 import subprocess
 import sys
@@ -1172,6 +1173,12 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     # On Windows the default would let a second copy share the port silently.
     allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        # The usual version also looks up this computer's name on the network, which we don't use
+        # and which can hold up the start for half a minute on a Mac.
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 def browsers():

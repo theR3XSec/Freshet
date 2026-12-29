@@ -26,7 +26,7 @@ import time
 import unittest
 import urllib.error
 import urllib.request
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from unittest import mock
 
@@ -118,8 +118,7 @@ class Site(BaseHTTPRequestHandler):
 
 
 def start_site(handler=Site):
-    site = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    site.daemon_threads = True
+    site = freshet.Server(("127.0.0.1", 0), handler)
     site.lock, site.busy, site.peak, site.log, site.swapped = threading.Lock(), 0, 0, [], False
     site.url = "http://127.0.0.1:%d" % site.server_port
     threading.Thread(target=site.serve_forever, daemon=True).start()
@@ -639,6 +638,10 @@ class Links(unittest.TestCase):
         for bad in ("ftp://example.com/x", "file:///etc/passwd", "hello", "http://", "http://\u00fc..example/"):
             with self.subTest(bad), self.assertRaises(ValueError):
                 freshet.tidy_url(bad)
+
+    def test_starting_needs_no_name_lookup(self):
+        with mock.patch.object(socket, "getfqdn", side_effect=AssertionError("this can be very slow")):
+            freshet.Server(("127.0.0.1", 0), freshet.Handler).server_close()
 
     def test_unknown_site_message(self):
         for wording in ("getaddrinfo failed", "nodename nor servname provided, or not known"):
