@@ -20,6 +20,7 @@ import random
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -370,6 +371,17 @@ class Requests(AppCase):
     def test_window_page(self):
         with App.local.open("http://127.0.0.1:%d/" % self.app.port, timeout=10) as r:
             self.assertIn("<title>Freshet</title>", r.read().decode("utf-8"))
+
+    def test_window_closed_before_the_answer(self):
+        now = struct.pack("hh" if os.name == "nt" else "ii", 1, 0)      # hang up without a goodbye
+        for _ in range(20):
+            with socket.create_connection(("127.0.0.1", self.app.port), timeout=10) as window:
+                window.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, now)
+                window.sendall(b"GET /api/state HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nX-Token: tok\r\n\r\n"
+                               % self.app.port)
+        self.assertEqual(self.app.api("state")[0], 200)
+        time.sleep(0.5)
+        self.assertEqual(self.app.errors.read_text(), "")
 
     def test_setup_guide(self):
         with App.local.open("http://127.0.0.1:%d/guide" % self.app.port, timeout=10) as r:
