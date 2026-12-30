@@ -6,86 +6,130 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c3e8f'/%3E%3Cg stroke='%23fff' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M10 7v9M16 7v18M22 7v13'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root{
-  --sky:#e6eaf1; --sheet:#fff; --ink:#18203a; --soft:#56607d; --line:#cdd4e2;
-  --rain:#2c3e8f; --rain-ink:#fff; --track:#c6cee0; --live:#5f7be6;
-  --moss:#2c7a55; --brick:#a8352a; --brick-bg:#f8e7e4;
+  --sky:#f1f4f9; --sheet:#fff; --ink:#18203a; --soft:#56607d; --line:#cdd4e2;
+  --rain:#2c3e8f; --rain-ink:#fff; --track:#dfe4ee; --live:#7f97f2; --rest:#8d99b8;
+  --pick:#dfe4f3; --pick-ink:#2c3e8f; --ask:#edf0fa; --hover:#e9edf5;
+  --moss:#24694a; --brick:#a8352a; --brick-bg:#f8e7e4;
+  --video:#b02f66; --music:#7348c2; --picture:#1a7f62; --doc:#2a66cc; --zip:#9a5b14; --app:#3a4763; --disk:#0f7288; --other:#5b6784;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
-  --sky:#161b2e; --sheet:#1f263d; --ink:#e7ebf7; --soft:#a0aac9; --line:#343d5b;
-  --rain:#90a5f5; --rain-ink:#131830; --track:#343d5b; --live:#5169c4;
+  --sky:#1e2539; --sheet:#171c2c; --ink:#e7ebf7; --soft:#a0aac9; --line:#3a4463;
+  --rain:#90a5f5; --rain-ink:#131830; --track:#343d5b; --live:#d9e1ff; --rest:#6d7a9f;
+  --pick:#2f3a60; --pick-ink:#cbd6ff; --ask:#242d4c; --hover:#2a3350;
   --moss:#6cc399; --brick:#f0998d; --brick-bg:#402a30;
+  --video:#cf4a83; --music:#8f69da; --picture:#2b9a79; --doc:#4a84e4; --zip:#b87a2e; --app:#7182a8; --disk:#268fa7; --other:#7a86a5;
   color-scheme:dark;
 }}
 *{box-sizing:border-box}
-body{margin:0;background:var(--sky);color:var(--ink);
+body{margin:0;min-height:100vh;background:var(--sheet);color:var(--ink);
+  display:grid;grid-template-columns:212px minmax(0,1fr);
   font:15px/1.45 "Segoe UI Variable Text","Segoe UI",Ubuntu,Cantarell,system-ui,sans-serif;
   font-variant-numeric:tabular-nums}
 button,input,textarea{font:inherit;color:inherit}
-button{background:none;border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer}
-button:hover{border-color:var(--soft)}
-button.main{background:var(--rain);border-color:var(--rain);color:var(--rain-ink);font-weight:600}
-button.plain{border-color:transparent;color:var(--soft);padding:5px 8px}
-button.plain:hover{color:var(--ink);border-color:var(--line)}
-:focus-visible{outline:2px solid var(--live);outline-offset:2px}
-input,textarea{width:100%;background:var(--sky);border:1px solid var(--line);border-radius:5px;padding:7px 9px}
+button{background:var(--sheet);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;
+  font-weight:600;white-space:nowrap;cursor:pointer}
+button:hover{background:var(--hover)}
+button.main{background:var(--rain);border-color:var(--rain);color:var(--rain-ink)}
+button.main:hover{filter:brightness(1.12)}
+button.plain{background:none;border-color:transparent;color:var(--pick-ink);padding:0 12px}
+button.plain:hover{background:var(--hover)}
+:focus-visible{outline:2px solid #5f7be6;outline-offset:2px}
+input,textarea{width:100%;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+svg{display:block;flex:none}
 [hidden]{display:none!important}
 
-header{position:sticky;top:0;z-index:2;background:var(--sky);border-bottom:1px solid var(--line);
-  padding:14px 22px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
-h1{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+#side{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--sky);padding:18px 12px;display:flex;flex-direction:column}
+#brand{display:flex;align-items:center;gap:10px;padding:4px 12px 18px;font-size:18px;font-weight:650}
+#side h2{margin:0;padding:20px 12px 8px}
+#side button{display:flex;align-items:center;gap:12px;width:100%;flex:none;padding:0 12px;border:0;background:none;font-weight:400;text-align:left}
+#side button:hover{background:var(--hover)}
+#side button[aria-current]{background:var(--pick);color:var(--pick-ink);font-weight:600}
+#side button b{flex:1;font-weight:inherit}
+#side button i{font-style:normal;font-size:13.5px;color:var(--soft)}
+#side button svg{color:var(--soft)} #side button[aria-current] svg,#side button[aria-current] i{color:inherit}
+#openSettings{margin-top:auto}
+h2{font-size:13.5px;font-weight:600;color:var(--soft)}
+
+#page{min-width:0}
+header{position:sticky;top:0;z-index:2;background:var(--sheet);padding:16px 32px 8px;
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:22px;margin:0;font-weight:650;letter-spacing:-.01em}
 #speed{color:var(--soft);margin-right:auto;padding-left:6px}
-main{max-width:1100px;margin:0 auto;padding:8px 22px 40px}
+main{padding:0 20px 32px}
+.head{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px}
+.head h2{margin:0} .head button{font-size:13.5px;margin-right:-12px}
 
-.item{padding:15px 0 14px;border-bottom:1px solid var(--line);display:grid;
-  grid-template-columns:minmax(0,1fr) auto;gap:3px 18px;align-items:start}
+.item{display:flex;align-items:center;gap:16px;padding:10px 12px;border-radius:12px}
+.item.asking{background:var(--ask);margin-bottom:4px}
+.icon{flex:none}
+.body{flex:1;min-width:0}
 .name{font-weight:600;overflow-wrap:anywhere}
-.actions{display:flex;gap:2px;white-space:nowrap}
-.facts{color:var(--soft);font-size:14px;grid-column:1/-1}
-.facts b{color:var(--ink);font-weight:600}
-.done .facts b{color:var(--moss)}
-.error .facts b{color:var(--brick)}
+.actions{display:flex;align-items:center;gap:2px;flex:none}
+.actions .only-icon{width:44px;padding:0;display:grid;place-items:center;border-color:transparent;background:none;color:var(--soft)}
+.actions .only-icon:hover{background:var(--hover);color:var(--ink)}
+.facts{color:var(--soft);font-size:13.5px;overflow-wrap:anywhere}
+.facts b{color:var(--ink);font-weight:600;margin-right:4px}
+.asking .facts b{color:var(--pick-ink)} .done .facts b{color:var(--moss)} .error .facts b{color:var(--brick)}
 /* The piece map: every connection fills its own stretch of the file. */
-canvas{grid-column:1/-1;width:100%;height:16px;display:block;margin:7px 0 4px;border-radius:2px}
-.done canvas{display:none}
+canvas{width:100%;height:8px;display:block;margin:8px 0 4px;border-radius:4px}
 
-#empty{padding:12vh 0;max-width:46ch}
-#empty h2{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.015em}
-#empty p{color:var(--soft);margin:0 0 18px}
-#notice,#left{background:var(--brick-bg);color:var(--brick);padding:9px 22px;display:flex;gap:14px;align-items:center}
-#left{background:var(--track);color:var(--ink)}
+#menu{position:fixed;z-index:3;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:5px;
+  box-shadow:0 10px 30px #0b102633;display:grid}
+#menu button{border:0;background:none;text-align:left;font-weight:400;border-radius:8px}
+#menu button:hover{background:var(--hover)} #menu button[data-do=delete]{color:var(--brick)}
+
+#empty{padding:12vh 12px 0;max-width:52ch}
+#empty h2{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.015em;color:var(--ink)}
+#empty p,#none{color:var(--soft);margin:0 0 18px} #none{padding:16px 12px}
+#empty button{margin:0 4px 8px 0}
+#notice,#left{background:var(--brick-bg);color:var(--brick);margin:4px 20px 8px;border-radius:12px;padding:4px 4px 4px 16px;display:flex;gap:14px;align-items:center}
+#left{background:var(--sky);color:var(--ink)}
+#notice button{color:inherit}
 #notice span,#left span{margin-right:auto;overflow-wrap:anywhere}
 
-dialog{border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink);
-  width:min(560px,calc(100vw - 32px));padding:22px}
-dialog::backdrop{background:#0b1026a0}
-dialog h2{margin:0 0 14px;font-size:18px}
-label{display:block;margin:0 0 13px;font-weight:600}
-label input,label textarea{font-weight:400;margin-top:4px;display:block}
-label small{font-weight:400;color:var(--soft)}
-label.check{display:flex;gap:9px;align-items:center}
-label.check input{width:auto;margin:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--sheet);color:var(--ink);
+  width:min(560px,calc(100vw - 32px));padding:24px}
+dialog::backdrop{background:#0b102680}
+dialog h2{margin:0 0 14px;font-size:20px;color:var(--ink);letter-spacing:-.01em}
+label{display:block;margin:0 0 14px;font-weight:600}
+label input,label textarea{font-weight:400;margin-top:5px;display:block}
+label small{font-weight:400;color:var(--soft);font-size:13.5px}
+label.check{display:flex;gap:10px;align-items:center;font-weight:400}
+label.check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--rain)}
 textarea{min-height:92px;resize:vertical;overflow-wrap:anywhere}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:end}
-details{margin-bottom:13px} summary{cursor:pointer;color:var(--soft);margin-bottom:10px}
-.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
-.key{display:flex;gap:8px;margin-top:4px}
-.key input{font-weight:400;margin:0}
+details{margin-bottom:14px} summary{cursor:pointer;color:var(--soft);margin-bottom:10px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.key{display:flex;gap:8px;margin-top:5px}
+.key input{font-weight:400;margin:0;min-width:0}
 .problem{color:var(--brick);margin:0 0 12px}
+.what{margin:0 0 16px;color:var(--soft);display:flex;align-items:center;gap:14px}
+.what span:last-child{overflow-wrap:anywhere;min-width:0}
 /* The small window that only asks where a download should go. */
-body.asking>header,body.asking>main,body.asking>#left{display:none}
+body.asking{display:block}
+body.asking>#side,body.asking>#page{display:none}
 body.asking #place{border:0;border-radius:0;margin:0;width:100vw;max-width:none;height:100vh;max-height:none}
-.what{margin:0 0 14px;color:var(--soft);overflow-wrap:anywhere}
-@media(max-width:640px){header,main{padding-left:14px;padding-right:14px}
-  .item{grid-template-columns:minmax(0,1fr)} .actions{order:5;margin-left:-8px} .pair{grid-template-columns:1fr}}
+@media(max-width:760px){
+  body{display:block}
+  #side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px 12px}
+  #brand{padding:0 8px 0 0} #side h2{display:none} #side #filters{display:flex} #side button{width:auto;gap:8px}
+  #side #openSettings{margin:0;position:sticky;right:-12px;background:var(--sky)}
+  header{padding:12px 20px 8px} main{padding:0 8px 24px}
+}
+@media(max-width:560px){.item{flex-wrap:wrap} .body{flex-basis:calc(100% - 60px)} .actions{margin-left:56px} .pair{grid-template-columns:1fr}}
 </style>
 
+<nav id="side" aria-label="Downloads">
+  <div id="brand"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#2c3e8f"/><path d="M10 7v9M16 7v18M22 7v13" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>Freshet</div>
+  <div id="filters"></div>
+  <button id="openSettings"></button>
+</nav>
+<div id="page">
 <header>
-  <h1>Freshet</h1><span id="speed"></span>
-  <button class="plain" data-all="resume_all">Resume all</button>
-  <button class="plain" data-all="pause_all">Pause all</button>
-  <button class="plain" data-all="clear_done">Clear finished</button>
-  <button id="openSettings">Settings</button>
+  <h1></h1><span id="speed"></span>
+  <button data-all="resume">Resume all</button>
+  <button data-all="pause">Pause all</button>
   <button id="openAdd" class="main">Add links</button>
 </header>
 <div id="notice" role="alert" hidden><span></span><button class="plain">Dismiss</button></div>
@@ -98,8 +142,18 @@ body.asking #place{border:0;border-radius:0;margin:0;width:100vw;max-width:none;
     <button class="main" id="emptyAdd">Add links</button>
     <button id="emptySetUp">Set up the browser extension</button>
   </div>
-  <div id="list"></div>
+  <p id="none" hidden></p>
+  <div id="list">
+    <section data-group="needs" hidden><div class="head"><h2>Needs you</h2></div><div></div></section>
+    <section data-group="active" hidden><div class="head"><h2>In progress</h2></div><div></div></section>
+    <section data-group="done" hidden><div class="head"><h2>Finished</h2><button class="plain" data-all="clear">Clear finished</button></div><div></div></section>
+  </div>
 </main>
+</div>
+<div id="menu" role="menu" hidden>
+  <button role="menuitem" data-do="remove">Remove from list</button>
+  <button role="menuitem" data-do="delete">Delete file</button>
+</div>
 
 <dialog id="add"><form method="dialog">
   <h2>Add links</h2>
@@ -117,7 +171,7 @@ body.asking #place{border:0;border-radius:0;margin:0;width:100vw;max-width:none;
 
 <dialog id="place"><form method="dialog">
   <h2>Where should this be saved?</h2>
-  <p class="what"></p>
+  <p class="what"><span class="icon"></span><span></span></p>
   <label>Save in
     <span class="key"><input name="folder" spellcheck="false" required><button type="button" data-pick>Browse…</button></span></label>
   <label>Save as<input name="name" spellcheck="false" required></label>
@@ -168,6 +222,36 @@ const size = n => {
   while (n >= 1000 && i < 4) { n /= 1024; i++; }
   return (i && n < 100 ? n.toFixed(1) : Math.round(n)) + " " + u[i];
 };
+// Small line drawings on a 24 by 24 grid. Each kind of file has one, and a colour of the same name.
+const DRAW = {
+  video: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+  music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/>',
+  picture: '<path d="M2.5 19l6.5-8.5 4.5 5.5 3-3.5 5 6.5z" fill="currentColor"/><circle cx="16.5" cy="6.5" r="2" fill="currentColor"/>',
+  doc: '<path d="M5 6h14M5 12h14M5 18h8"/>',
+  sheet: '<path d="M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14"/>',
+  zip: '<path d="M10 3h2M12 6h2M10 9h2M12 12h2"/><rect x="9" y="15" width="6" height="6" rx="1.2"/>',
+  app: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M8 13l2 2-2 2M13 17h3"/>',
+  disk: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.6"/>',
+  other: '<path d="M12 5v11M7.5 12l4.5 4.5 4.5-4.5"/>',
+  all: '<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14"/>',
+  unfinished: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  settings: '<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>', resume: '<path d="M8 5.5v13l11-6.5z"/>', remove: '<path d="M7 7l10 10M17 7L7 17"/>',
+  more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>',
+};
+const line = name => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${DRAW[name]}</svg>`;
+// The types are the ones freshet.py sorts into folders by.
+const TYPES = {"Video": "video", "Music": "music", "Pictures": "picture", "Documents": "doc", "Archives": "zip",
+  "Programs": "app", "Disk images": "disk", "Other": "other"};
+const typeOf = d => TYPES[d.type] ? d.type : "Other";
+function setIcon(box, d) {
+  const color = TYPES[typeOf(d)], kind = /\.(csv|xlsx?)$/i.test(d.name) ? "sheet" : color;
+  if (box.dataset.kind === kind) return;
+  box.dataset.kind = kind;
+  box.innerHTML = `<svg aria-hidden="true" width="40" height="48" viewBox="0 0 40 48" style="color:var(--${color})"><path fill="currentColor" d="M5 0h20l15 15v28a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5V5a5 5 0 0 1 5-5z"/><path fill="#fff" fill-opacity=".38" d="M25 0l15 15H29a4 4 0 0 1-4-4z"/><g transform="translate(9 19) scale(.92)" color="#fff" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${DRAW[kind]}</g></svg>`;
+}
+const shortPath = p => p.replace(/^\/(Users|home)\/[^/]+(?=\/|$)/, "~");
 const time = s => s < 60 ? Math.ceil(s) + " s left"
   : s < 3600 ? Math.round(s / 60) + " min left"
   : Math.floor(s / 3600) + " h " + Math.round(s % 3600 / 60) + " min left";
@@ -178,7 +262,7 @@ function facts(d) {
   const pct = d.size ? Math.floor(d.done / d.size * 100) + "%" : "";
   const amount = d.size ? size(d.done) + " of " + size(d.size) : size(d.done);
   switch (d.status) {
-    case "done": return ["Finished", size(d.size) + " in " + d.folder];
+    case "done": return ["Finished", size(d.size) + " in " + shortPath(d.folder)];
     case "asking": return ["Where should this be saved?", d.size == null ? "" : size(d.size)];
     case "queued": return ["Waiting", d.done ? amount : ""];
     case "checking": return ["Checking the checksum", ""];
@@ -190,59 +274,113 @@ function facts(d) {
   }
 }
 function draw(canvas, d) {
-  const w = canvas.width = Math.max(1, canvas.clientWidth * devicePixelRatio);
-  const h = canvas.height = 16 * devicePixelRatio, g = canvas.getContext("2d");
+  const dpr = devicePixelRatio, w = canvas.width = Math.max(1, canvas.clientWidth * dpr);
+  const h = canvas.height = 8 * dpr, g = canvas.getContext("2d");
   const css = getComputedStyle(document.documentElement), c = n => css.getPropertyValue(n);
   g.fillStyle = c("--track"); g.fillRect(0, 0, w, h);
   if (!d.size) return;
   const x = b => b / d.size * w, moving = d.status === "downloading";
   for (const [a, pos, end] of d.segments) {
-    g.fillStyle = c("--rain"); g.fillRect(x(a), 0, x(pos) - x(a), h);
+    g.fillStyle = c(moving ? "--rain" : "--rest"); g.fillRect(x(a), 0, x(pos) - x(a), h);
     if (moving && pos <= end && pos > a) {      // where a connection is working right now
-      g.fillStyle = c("--live"); g.fillRect(x(pos) - 3 * devicePixelRatio, 0, 3 * devicePixelRatio, h);
+      g.fillStyle = c("--live"); g.fillRect(x(pos) - 4 * dpr, 0, 4 * dpr, h);
     }
   }
+  for (const [a, , end] of d.segments)          // a gap before each piece that is wide enough to see
+    if (a && x(end - a) > 8 * dpr) g.clearRect(x(a) - dpr, 0, 2 * dpr, h);
 }
 function row(d) {
   const el = document.createElement("article");
-  el.innerHTML = `<div class="name"></div><div class="actions"></div><canvas aria-hidden="true"></canvas><div class="facts"><b></b> <span></span></div>`;
+  el.innerHTML = `<span class="icon"></span><div class="body"><div class="name"></div><canvas aria-hidden="true"></canvas><div class="facts"><b></b> <span></span></div></div><div class="actions"></div>`;
   el.dataset.id = d.id;
   return el;
 }
+// What each button does, what it is called, and how it looks: a drawing unless it says otherwise.
 const ACTIONS = {
-  asking: [["place", "Choose folder"], ["remove", "Remove"]],
-  done: [["folder", "Show in folder"], ["remove", "Remove"], ["delete", "Delete file"]],
+  asking: [["place", "Choose folder", "main"], ["remove", "Remove"]],
+  done: [["folder", "Show in folder", "text"], ["more", "More for"]],
   paused: [["resume", "Resume"], ["remove", "Remove"]],
-  error: [["resume", "Try again"], ["remove", "Remove"]],
+  error: [["resume", "Try again", "text"], ["remove", "Remove"]],
 };
-function render() {
-  const items = [...state.items].reverse(), list = $("#list");
-  $("#empty").hidden = items.length > 0;
-  const seen = new Set();
-  items.forEach((d, i) => {
-    seen.add(d.id);
-    let el = list.querySelector(`[data-id="${d.id}"]`) || row(d);
-    if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
-    el.className = "item " + d.status;
-    el.querySelector(".name").textContent = d.name;
-    el.querySelector(".name").title = d.url;
-    const [strong, rest] = facts(d);
-    el.querySelector(".facts b").textContent = strong;
-    el.querySelector(".facts span").textContent = rest;
-    if (el.dataset.status !== d.status) {       // keep focus while nothing changes
-      el.dataset.status = d.status;
-      const box = el.querySelector(".actions"); box.textContent = "";
-      for (const [name, label] of ACTIONS[d.status] || [["pause", "Pause"], ["remove", "Remove"]]) {
-        const b = document.createElement("button");
-        b.className = "plain"; b.dataset.do = name; b.textContent = label;
-        b.setAttribute("aria-label", label + " " + d.name); box.append(b);
-      }
+function setActions(box, d) {
+  const wanted = ACTIONS[d.status] || [["pause", "Pause"], ["remove", "Remove"]];
+  if (box.dataset.status !== d.status) {        // keep focus while nothing changes
+    const focused = [...box.children].indexOf(document.activeElement);
+    box.dataset.status = d.status; box.textContent = "";
+    for (const [name, label, look] of wanted) {
+      const b = document.createElement("button");
+      b.dataset.do = name; b.className = look || "only-icon";
+      if (look) b.textContent = label; else b.innerHTML = line(name);
+      if (name === "more") { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-expanded", "false"); }
+      box.append(b);
     }
-    if (d.status !== "done") draw(el.querySelector("canvas"), d);
+    if (focused >= 0) box.children[focused]?.focus();
+  }
+  wanted.forEach(([name, label, look], i) => {
+    const b = box.children[i], full = label + " " + d.name;
+    if (b.getAttribute("aria-label") !== full) { b.setAttribute("aria-label", full); if (!look) b.title = name === "more" ? "More" : label; }
   });
-  [...list.children].forEach(el => seen.has(el.dataset.id) || el.remove());
-  const busy = items.filter(d => d.status === "downloading").length;
-  $("#speed").textContent = busy ? size(state.speed) + "/s" : "";
+}
+
+// What the list shows: everything, one state, or one type of file.
+const FILTERS = {all: ["All downloads", () => true, ""],
+  unfinished: ["Unfinished", d => d.status !== "done", "Nothing is waiting or downloading."],
+  done: ["Finished", d => d.status === "done", "Nothing in the list has finished yet."]};
+for (const [type, kind] of Object.entries(TYPES))
+  FILTERS[kind] = [type, d => typeOf(d) === type, "Nothing in the list is of this type."];
+let filter = "all";
+for (const [key, [label]] of Object.entries(FILTERS)) {
+  if (key === "video") $("#filters").insertAdjacentHTML("beforeend", "<h2>Types</h2>");
+  const b = document.createElement("button");
+  b.dataset.filter = key; b.innerHTML = line(key) + "<b></b><i></i>"; b.querySelector("b").textContent = label;
+  if (TYPES[label]) b.querySelector("svg").style.color = `var(--${key})`;
+  b.onclick = () => { filter = key; closeMenu(); if (state) render(); scrollTo(0, 0); };
+  $("#filters").append(b);
+}
+$("#openSettings").innerHTML = line("settings") + "<b>Settings</b>";
+const inView = () => state.items.filter(FILTERS[filter][1]);
+const group = d => d.status === "done" ? "done" : d.status === "asking" || d.status === "error" ? "needs" : "active";
+
+function render() {
+  const everything = [...state.items].reverse();
+  const count = key => everything.filter(FILTERS[key][1]).length;
+  if (filter === "other" && !count("other")) filter = "all";
+  document.querySelectorAll("[data-filter]").forEach(b => {
+    const key = b.dataset.filter, n = count(key);
+    b.querySelector("i").textContent = n || "";
+    if (key === "other") b.hidden = !n;         // only there when something fits no other type
+    if (key === filter) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  });
+  const items = everything.filter(FILTERS[filter][1]);
+  $("h1").textContent = FILTERS[filter][0];
+  $("#empty").hidden = everything.length > 0;
+  $("#none").hidden = !everything.length || items.length > 0;
+  $("#none").textContent = FILTERS[filter][2];
+  const seen = new Set(items.map(d => d.id));
+  document.querySelectorAll("#list article").forEach(el => seen.has(el.dataset.id) || el.remove());
+  document.querySelectorAll("#list section").forEach(section => {
+    const list = section.lastElementChild, mine = items.filter(d => group(d) === section.dataset.group);
+    section.hidden = !mine.length;
+    mine.forEach((d, i) => {
+      const el = $(`#list [data-id="${d.id}"]`) || row(d);
+      if (list.children[i] !== el) list.insertBefore(el, list.children[i] || null);
+      el.className = "item " + d.status;
+      setIcon(el.querySelector(".icon"), d);
+      el.querySelector(".name").textContent = d.name;
+      el.querySelector(".name").title = d.url;
+      const [strong, rest] = facts(d);
+      el.querySelector(".facts b").textContent = strong;
+      el.querySelector(".facts span").textContent = rest;
+      el.querySelector(".facts").title = d.status === "done" ? d.folder : "";
+      setActions(el.querySelector(".actions"), d);
+      const canvas = el.querySelector("canvas");
+      canvas.hidden = d.status !== "downloading" && (d.status === "done" || !d.size || !d.done);
+      if (!canvas.hidden) draw(canvas, d);
+    });
+  });
+  if (menuFor && !seen.has(menuFor)) closeMenu();
+  const busy = everything.some(d => d.status === "downloading"), here = items.filter(d => d.status === "downloading");
+  $("#speed").textContent = here.length ? size(here.reduce((sum, d) => sum + d.speed, 0)) + "/s" : "";
   const r = state.refused, show = r && r.at !== dismissed;
   $("#left").hidden = !show;
   if (show) $("#left span").textContent = "The browser kept " + (r.name || "a download") + " from " + r.site + ". " + r.why + ".";
@@ -263,16 +401,54 @@ function ask(title, text, yes) {
   d.querySelector(".main").textContent = yes; d.returnValue = "no"; d.showModal();
   return new Promise(r => d.addEventListener("close", () => r(d.returnValue === "yes"), {once: true}));
 }
-$("#list").onclick = async e => {
-  const name = e.target.dataset.do; if (!name) return;
-  const id = e.target.closest("article").dataset.id, d = state.items.find(x => x.id === id);
+async function act(name, id) {
+  const d = state.items.find(x => x.id === id); if (!d) return;
   if (name === "place") return openPlace(d);
   if (name === "delete" && !await ask("Delete this file?", d.name + " will be deleted from your disk.", "Delete file")) return;
   if (name === "remove" && d.status !== "done" && d.done > 0
       && !await ask("Remove this download?", "The " + size(d.done) + " already downloaded will be thrown away.", "Remove")) return;
   run(api("action", {name, id}));
+}
+$("#list").onclick = e => {
+  const b = e.target.closest("[data-do]"); if (!b) return;
+  const id = b.closest("article").dataset.id;
+  if (b.dataset.do === "more") menuFor === id ? closeMenu() : openMenu(b, id); else act(b.dataset.do, id);
 };
-document.querySelectorAll("[data-all]").forEach(b => b.onclick = () => run(api("action", {name: b.dataset.all})));
+// These three act on what is in view: everything, or only the type that was picked.
+document.querySelectorAll("[data-all]").forEach(b => b.onclick = () => {
+  if (!state) return;
+  const name = b.dataset.all;
+  if (!Object.values(TYPES).includes(filter))
+    return run(api("action", {name: {pause: "pause_all", resume: "resume_all", clear: "clear_done"}[name]}));
+  const fits = {pause: d => /queued|checking|downloading/.test(d.status), resume: d => /paused|error/.test(d.status), clear: d => d.status === "done"}[name];
+  run(Promise.all(inView().filter(fits).map(d => api("action", {name: name === "clear" ? "remove" : name, id: d.id}))));
+});
+
+let menuFor = null, menuButton = null;
+function openMenu(button, id) {
+  closeMenu();
+  menuFor = id; menuButton = button; button.setAttribute("aria-expanded", "true");
+  const m = $("#menu"), at = button.getBoundingClientRect(); m.hidden = false;
+  m.style.left = Math.max(8, at.right - m.offsetWidth) + "px";
+  m.style.top = (at.bottom + m.offsetHeight + 8 > innerHeight ? at.top - m.offsetHeight - 4 : at.bottom + 4) + "px";
+  m.firstElementChild.focus();
+}
+function closeMenu(refocus) {
+  if (!menuFor) return;
+  $("#menu").hidden = true; menuButton.setAttribute("aria-expanded", "false");
+  if (refocus) menuButton.focus();
+  menuFor = menuButton = null;
+}
+$("#menu").onclick = e => { const id = menuFor, name = e.target.dataset.do; if (name) { closeMenu(true); act(name, id); } };
+$("#menu").onkeydown = e => {
+  if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeMenu(true); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); [...$("#menu").children].find(b => b !== document.activeElement).focus();
+  }
+};
+addEventListener("pointerdown", e => e.target.closest("#menu, [data-do=more]") || closeMenu());
+addEventListener("scroll", () => closeMenu(), true);
+addEventListener("resize", () => closeMenu());
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("#notice button").onclick = () => notice("");
 $("#left button").onclick = () => { dismissed = state.refused.at; $("#left").hidden = true; };
@@ -294,7 +470,8 @@ function openPlace(d) {
   const f = $("#place form").elements;
   placing = d.id; $("#place form").reset(); $("#place .problem").hidden = true;
   f.folder.value = d.folder; f.name.value = d.name;
-  $("#place .what").textContent = [d.name, d.size == null ? "" : size(d.size), "from " + new URL(d.url).host]
+  setIcon($("#place .icon"), d);
+  $("#place .what span:last-child").textContent = [d.name, d.size == null ? "" : size(d.size), "from " + new URL(d.url).host]
     .filter(Boolean).join(", ");
   $("#place").showModal(); f.folder.focus();
 }

@@ -37,7 +37,7 @@ from email.message import Message
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.3"
+VERSION = "1.3.0.1"
 HERE = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)   # running as the app that packaging/build_*.py makes
 MAC_APP = FROZEN and sys.platform == "darwin"
@@ -79,6 +79,11 @@ CATEGORIES = {
     "Disk images": "iso img vhd vhdx vmdk ova qcow2",
 }
 EXT_TO_CATEGORY = {e: c for c, exts in CATEGORIES.items() for e in exts.split()}
+
+
+def category(name):
+    """The type of a file, by its name: one of those above, or Other. The window has an icon for each."""
+    return EXT_TO_CATEGORY.get(os.path.splitext(name)[1][1:].lower(), "Other")
 
 
 class Stopped(Exception):
@@ -367,6 +372,7 @@ class Download:
             "size": self.size, "done": done, "status": self.status, "error": self.error,
             "speed": self.speed, "eta": left / self.speed if left and self.speed > 1 else None,
             "segments": segs, "connections": active, "ranges": self.ranges, "added": self.added,
+            "type": category(self.name or urllib.parse.urlsplit(self.url).path),
         }
 
     @property
@@ -816,8 +822,7 @@ class Manager:
     def usual_folder(self, name):
         base = Path(self.config["folder"]).expanduser()
         if self.config["sort_by_type"]:
-            ext = os.path.splitext(name)[1][1:].lower()
-            base = base / EXT_TO_CATEGORY.get(ext, "Other")
+            base = base / category(name)
         return str(base)
 
     def settle_place(self, d):

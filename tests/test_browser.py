@@ -131,10 +131,48 @@ class Window(BrowserCase):
         expect(page.locator("article.done")).to_have_count(2, timeout=30000)
         self.assertSaved(self.work / "picked" / "other.zip")
 
-        page.get_by_role("button", name="Delete file other.zip").click()
+        page.get_by_role("button", name="More for other.zip").click()
+        page.get_by_role("menuitem", name="Delete file").click()
         page.locator("#confirm").get_by_role("button", name="Delete file").click()
         expect(page.locator("article")).to_have_count(1)
         self.assertFalse((self.work / "picked" / "other.zip").exists())
+
+    def test_icons_and_types(self):
+        kinds = {"usual.zip": "zip", "song.mp3": "music", "film.mp4": "video", "table.csv": "sheet", "plain.xyz": "other"}
+        self.app.api("add", {"urls": [self.site.url + "/" + name for name in kinds]})
+        page = self.open()
+        expect(page.locator("article.done")).to_have_count(5, timeout=30000)
+        for name, kind in kinds.items():
+            icon = page.locator("article").filter(has_text=name).locator(".icon")
+            expect(icon).to_have_attribute("data-kind", kind)
+            expect(icon.locator("svg")).to_be_visible()
+        self.shot(page, "types")
+
+        types = page.locator("#filters")
+        types.get_by_role("button", name="Music").click()
+        expect(page.get_by_role("heading", level=1)).to_have_text("Music")
+        expect(page.locator("article .name")).to_have_text(["song.mp3"])
+        page.get_by_role("button", name="Clear finished").click()       # only what is in view
+        expect(page.get_by_text("Nothing in the list is of this type.")).to_be_visible()
+        types.get_by_role("button", name="Documents").click()           # a table is a document too
+        expect(page.locator("article .name")).to_have_text(["table.csv"])
+        types.get_by_role("button", name="All downloads").click()
+        expect(page.locator("article")).to_have_count(4)
+
+        more = page.get_by_role("button", name="More for film.mp4")
+        more.press("Enter")
+        expect(page.get_by_role("menuitem", name="Remove from list")).to_be_focused()
+        page.keyboard.press("ArrowDown")
+        expect(page.get_by_role("menuitem", name="Delete file")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("menu")).to_be_hidden()
+        expect(more).to_be_focused()
+        more.click()
+        page.get_by_role("menuitem", name="Remove from list").click()
+        expect(page.locator("article")).to_have_count(3)
+        self.assertSaved(self.app.folder / "Video" / "film.mp4")        # off the list, still on the disk
+        page.get_by_role("button", name="Clear finished").click()
+        expect(page.get_by_text("Nothing to download yet")).to_be_visible()
 
     def test_paste_pause_resume_and_settings(self):
         page = self.open()
